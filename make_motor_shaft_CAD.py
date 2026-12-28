@@ -20,9 +20,11 @@ screw_hole_count = 3
 screw_circle_radius = 14.0      # hole centre to rotation axis
 screw_start_angle = 90.0        # degrees, first hole on +Y
 
-# Blind centre hole, drilled from the underside
-centre_hole_diameter = 2.0
-centre_hole_depth = 11.0        # ends 1 mm into the shaft
+# Blind hole from the underside for a countersunk M3x40 reinforcement screw,
+# epoxied in. It must end below the cross hole.
+centre_hole_diameter = 3.2      # M3 clearance, leaves room for epoxy
+centre_hole_depth = 41.0        # 40 mm screw (length includes head) + 1 mm
+countersink_diameter = 6.7      # at the underside; 90 degree cone
 
 # Star shaft: two squares rotated 45 degrees to each other
 star_square_side = 6.0          # across flats; reduce for socket clearance
@@ -36,6 +38,11 @@ cross_hole_diameter = 2.0
 cross_hole_from_tip = 8.0       # hole centre to shaft tip
 
 total_height = flange_thickness + shaft_length
+
+cross_hole_bottom = total_height - cross_hole_from_tip - cross_hole_diameter / 2
+if centre_hole_depth >= cross_hole_bottom:
+    raise ValueError("Centre hole (%.1f mm) runs into the cross hole (starts at %.1f mm)"
+                     % (centre_hole_depth, cross_hole_bottom))
 
 
 # ----------------------------------------------------
@@ -104,6 +111,13 @@ for i in range(screw_hole_count):
 
 body = body.cut(Part.makeCylinder(
     centre_hole_diameter / 2, centre_hole_depth + eps, Vector(0, 0, -eps)))
+
+# 90 degree countersink: radius shrinks 1 mm per mm of height. The cone starts
+# eps below the underside, so it is eps wider there.
+countersink_depth = (countersink_diameter - centre_hole_diameter) / 2
+body = body.cut(Part.makeCone(
+    countersink_diameter / 2 + eps, centre_hole_diameter / 2,
+    countersink_depth + eps, Vector(0, 0, -eps)))
 
 cross_hole_length = star_square_side * math.sqrt(2) + 2 * eps
 body = body.cut(Part.makeCylinder(
